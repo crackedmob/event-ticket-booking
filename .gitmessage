@@ -1,0 +1,10 @@
+
+# ^ Subject line: <type>: <what changed>   (types: test feat fix refactor chore docs)
+#
+# Body: what you did, and how AI helped (if it did).
+#
+# Lines starting with # are ignored.
+# If NO AI was used for this commit, delete the Co-authored-by line below.
+
+
+Co-authored-by: Claude <AI@users.noreply.github.com>

@@ -1,0 +1,13 @@
+[tool.pytest.ini_options]
+# Run pytest from the backend/ folder; "app" is importable from there.
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "-ra --cov=app --cov-report=term-missing"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# E/F: pycodestyle and pyflakes, I: import order, UP: modern syntax, B: likely bugs
+select = ["E", "F", "I", "UP", "B"]

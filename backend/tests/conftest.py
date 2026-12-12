@@ -3,6 +3,14 @@
 import pytest
 
 
+@pytest.fixture(autouse=True)
+def fast_password_hashing(monkeypatch):
+    """bcrypt is deliberately slow; use its cheapest setting so the suite stays quick."""
+    from app.core import security
+
+    monkeypatch.setattr(security, "BCRYPT_ROUNDS", 4)
+
+
 @pytest.fixture
 def engine(tmp_path):
     # Imports live inside the fixture so tests that do not need the database

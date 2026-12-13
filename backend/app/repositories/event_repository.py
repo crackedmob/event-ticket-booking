@@ -25,6 +25,11 @@ def save(db: Session, event: Event) -> Event:
     return event
 
 
+def delete(db: Session, event: Event) -> None:
+    db.delete(event)
+    db.commit()
+
+
 def _contains(column, text: str):
     """Case-insensitive 'contains' that treats % and _ in the text as ordinary characters."""
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

@@ -14,6 +14,17 @@ class EventCodeAlreadyExistsError(Exception):
     """Another event already uses this event code."""
 
 
+class EventNotFoundError(Exception):
+    """There is no event with this id."""
+
+
+def _get_event(db: Session, event_id: int) -> Event:
+    event = event_repository.get_by_id(db, event_id)
+    if event is None:
+        raise EventNotFoundError(event_id)
+    return event
+
+
 def create_event(db: Session, data: EventCreate) -> Event:
     if event_repository.get_by_code(db, data.event_code) is not None:
         raise EventCodeAlreadyExistsError(data.event_code)
@@ -25,6 +36,26 @@ def create_event(db: Session, data: EventCreate) -> Event:
         # Two requests used the same code at the same moment.
         db.rollback()
         raise EventCodeAlreadyExistsError(data.event_code) from None
+
+
+def update_event(db: Session, event_id: int, data: EventCreate) -> Event:
+    """Replace every detail of an event. Keeping its own code is fine; taking another's is not."""
+    event = _get_event(db, event_id)
+    other = event_repository.get_by_code(db, data.event_code)
+    if other is not None and other.id != event.id:
+        raise EventCodeAlreadyExistsError(data.event_code)
+
+    for field, value in data.model_dump().items():
+        setattr(event, field, value)
+    try:
+        return event_repository.save(db, event)
+    except IntegrityError:
+        db.rollback()
+        raise EventCodeAlreadyExistsError(data.event_code) from None
+
+
+def delete_event(db: Session, event_id: int) -> None:
+    event_repository.delete(db, _get_event(db, event_id))
 
 
 def search_events(db: Session, params: EventSearchParams) -> list[Event]:

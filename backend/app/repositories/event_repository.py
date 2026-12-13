@@ -3,7 +3,7 @@
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.models.event import Event, EventCategory
@@ -28,6 +28,20 @@ def save(db: Session, event: Event) -> Event:
 def delete(db: Session, event: Event) -> None:
     db.delete(event)
     db.commit()
+
+
+def add_seats(db: Session, event_id: int, seats: int) -> Event | None:
+    """Raise seats_available inside the database so concurrent changes are never lost."""
+    result = db.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(seats_available=Event.seats_available + seats)
+    )
+    if result.rowcount == 0:
+        db.rollback()
+        return None
+    db.commit()
+    return db.get(Event, event_id, populate_existing=True)
 
 
 def _contains(column, text: str):

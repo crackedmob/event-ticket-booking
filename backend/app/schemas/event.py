@@ -55,6 +55,12 @@ class EventRead(BaseModel):
     seats_available: int
 
 
+class AddSeatsRequest(BaseModel):
+    """How many seats to add; must be a whole number of at least one."""
+
+    seats: Annotated[int, Field(strict=True, ge=1)]
+
+
 class EventSearchParams(BaseModel):
     """Optional filters for GET /api/events/search; every filter that is given must match."""
 

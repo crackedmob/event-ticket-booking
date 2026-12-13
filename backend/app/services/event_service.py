@@ -58,6 +58,13 @@ def delete_event(db: Session, event_id: int) -> None:
     event_repository.delete(db, _get_event(db, event_id))
 
 
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    event = event_repository.add_seats(db, event_id, seats)
+    if event is None:
+        raise EventNotFoundError(event_id)
+    return event
+
+
 def search_events(db: Session, params: EventSearchParams) -> list[Event]:
     """Upcoming events matching the filters; with no filters, every upcoming event."""
     return event_repository.search_upcoming(db, now=datetime.now(UTC), **params.model_dump())

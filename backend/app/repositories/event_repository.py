@@ -58,6 +58,15 @@ def reserve_seats(db: Session, event_id: int, seats: int) -> bool:
     return result.rowcount == 1
 
 
+def release_seats(db: Session, event_id: int, seats: int) -> None:
+    """Give seats back to an event (inside the database). Does not commit."""
+    db.execute(
+        update(Event)
+        .where(Event.id == event_id)
+        .values(seats_available=Event.seats_available + seats)
+    )
+
+
 def _contains(column, text: str):
     """Case-insensitive 'contains' that treats % and _ in the text as ordinary characters."""
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

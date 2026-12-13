@@ -1,9 +1,11 @@
 """Database access for bookings."""
 
-from sqlalchemy import select
+from datetime import datetime
+
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.models.booking import Booking
+from app.models.booking import Booking, BookingStatus
 
 
 def add(db: Session, booking: Booking) -> None:
@@ -19,3 +21,21 @@ def list_for_user(db: Session, user_id: int) -> list[Booking]:
         .order_by(Booking.booked_at.desc(), Booking.id.desc())
     )
     return list(db.scalars(query))
+
+
+def get_by_id(db: Session, booking_id: int) -> Booking | None:
+    return db.get(Booking, booking_id)
+
+
+def mark_cancelled(db: Session, booking_id: int, cancelled_at: datetime) -> bool:
+    """Flip a booking from confirmed to cancelled, but only if it is still confirmed.
+
+    The check and the change are one statement, so the same booking can never be
+    cancelled twice. Does not commit. Returns False if it was already cancelled.
+    """
+    result = db.execute(
+        update(Booking)
+        .where(Booking.id == booking_id, Booking.status == BookingStatus.CONFIRMED)
+        .values(status=BookingStatus.CANCELLED, cancelled_at=cancelled_at)
+    )
+    return result.rowcount == 1

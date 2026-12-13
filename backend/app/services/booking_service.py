@@ -21,6 +21,18 @@ class NotEnoughSeatsError(Exception):
     """Fewer seats are left than were asked for."""
 
 
+class BookingNotFoundError(Exception):
+    """There is no booking with this id."""
+
+
+class NotYourBookingError(Exception):
+    """Users may only cancel their own bookings."""
+
+
+class BookingAlreadyCancelledError(Exception):
+    """The booking was cancelled before."""
+
+
 def book_tickets(db: Session, user: User, event_id: int, tickets: int) -> Booking:
     event = event_repository.get_by_id(db, event_id)
     if event is None:
@@ -47,3 +59,23 @@ def book_tickets(db: Session, user: User, event_id: int, tickets: int) -> Bookin
 
 def list_my_bookings(db: Session, user: User) -> list[Booking]:
     return booking_repository.list_for_user(db, user.id)
+
+
+def cancel_booking(db: Session, user: User, booking_id: int) -> Booking:
+    booking = booking_repository.get_by_id(db, booking_id)
+    if booking is None:
+        raise BookingNotFoundError(booking_id)
+    if booking.user_id != user.id:
+        raise NotYourBookingError(booking_id)
+    now = datetime.now(UTC)
+    if booking.event.starts_at <= now:
+        raise EventAlreadyStartedError(booking.event_id)
+
+    # Cancelling and returning the seats are one transaction.
+    if not booking_repository.mark_cancelled(db, booking_id, now):
+        db.rollback()
+        raise BookingAlreadyCancelledError(booking_id)
+    event_repository.release_seats(db, booking.event_id, booking.tickets)
+    db.commit()
+    db.refresh(booking)
+    return booking

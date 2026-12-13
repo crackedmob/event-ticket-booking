@@ -128,3 +128,51 @@ def make_event(db_session):
         return event
 
     return _make_event
+
+
+@pytest.fixture
+def make_user(db_session):
+    """Factory that registers a user with the given email (and role) and returns it."""
+    from app.models.user import UserRole
+    from app.schemas.user import UserCreate
+    from app.services.auth_service import register_user
+
+    def _make_user(email, role=UserRole.USER):
+        data = UserCreate(name="Test User", email=email, password="password123")
+        return register_user(db_session, data, role=role)
+
+    return _make_user
+
+
+@pytest.fixture
+def headers_for(jwt_secret):
+    """Returns a function that builds the Authorization header for a given user."""
+    from app.core.security import create_access_token
+
+    def _headers_for(user) -> dict:
+        token = create_access_token(str(user.id), jwt_secret, timedelta(minutes=30))
+        return {"Authorization": f"Bearer {token}"}
+
+    return _headers_for
+
+
+@pytest.fixture
+def make_booking(db_session):
+    """Factory that saves a booking straight to the database (seats are not touched)."""
+    from app.models.booking import Booking
+
+    def _make_booking(user, event, **overrides):
+        tickets = overrides.pop("tickets", 1)
+        values = {
+            "user_id": user.id,
+            "event_id": event.id,
+            "tickets": tickets,
+            "total_price": event.ticket_price * tickets,
+        }
+        booking = Booking(**{**values, **overrides})
+        db_session.add(booking)
+        db_session.commit()
+        db_session.refresh(booking)
+        return booking
+
+    return _make_booking

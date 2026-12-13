@@ -1,9 +1,12 @@
 """Database access for events."""
 
+from datetime import datetime
+from decimal import Decimal
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.event import Event
+from app.models.event import Event, EventCategory
 
 
 def get_by_id(db: Session, event_id: int) -> Event | None:
@@ -20,3 +23,40 @@ def save(db: Session, event: Event) -> Event:
     db.commit()
     db.refresh(event)
     return event
+
+
+def _contains(column, text: str):
+    """Case-insensitive 'contains' that treats % and _ in the text as ordinary characters."""
+    escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return column.ilike(f"%{escaped}%", escape="\\")
+
+
+def search_upcoming(
+    db: Session,
+    *,
+    now: datetime,
+    name: str | None = None,
+    venue: str | None = None,
+    category: EventCategory | None = None,
+    date_from: datetime | None = None,
+    date_to: datetime | None = None,
+    price_min: Decimal | None = None,
+    price_max: Decimal | None = None,
+) -> list[Event]:
+    """Events that have not started yet and match every filter given, soonest first."""
+    query = select(Event).where(Event.starts_at > now)
+    if name:
+        query = query.where(_contains(Event.name, name))
+    if venue:
+        query = query.where(_contains(Event.venue, venue))
+    if category is not None:
+        query = query.where(Event.category == category)
+    if date_from is not None:
+        query = query.where(Event.starts_at >= date_from)
+    if date_to is not None:
+        query = query.where(Event.starts_at <= date_to)
+    if price_min is not None:
+        query = query.where(Event.ticket_price >= price_min)
+    if price_max is not None:
+        query = query.where(Event.ticket_price <= price_max)
+    return list(db.scalars(query.order_by(Event.starts_at, Event.id)))

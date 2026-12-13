@@ -12,15 +12,27 @@ def fast_password_hashing(monkeypatch):
 
 
 @pytest.fixture
+def clean_caches():
+    """get_settings and get_engine are cached; reset them around tests that change the env."""
+    from app.core.config import get_settings
+    from app.db.session import get_engine
+
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+    yield
+    get_settings.cache_clear()
+    get_engine.cache_clear()
+
+
+@pytest.fixture
 def engine(tmp_path):
     # Imports live inside the fixture so tests that do not need the database
     # (like the health check) never depend on it.
-    import app.models  # noqa: F401  (registers every table on Base)
-    from app.db.base import Base
+    from app.db.init_db import init_db
     from app.db.session import create_db_engine
 
     engine = create_db_engine(f"sqlite:///{tmp_path / 'test.db'}")
-    Base.metadata.create_all(engine)
+    init_db(engine)
     yield engine
     engine.dispose()
 

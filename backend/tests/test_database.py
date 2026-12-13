@@ -1,21 +1,9 @@
 """The database layer: engine, sessions and the get_db dependency."""
 
-import pytest
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
 from app.db.session import create_db_engine, get_db, get_engine
-
-
-@pytest.fixture
-def clean_caches():
-    """get_settings and get_engine are cached; reset them around tests that change the env."""
-    get_settings.cache_clear()
-    get_engine.cache_clear()
-    yield
-    get_settings.cache_clear()
-    get_engine.cache_clear()
 
 
 def test_engine_creates_a_file_based_sqlite_database(tmp_path):

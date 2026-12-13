@@ -33,3 +33,21 @@ export function mockApi(routes) {
 
 export const USER = { id: 1, name: "Asha", email: "asha@example.com", role: "user" };
 export const ADMIN = { id: 2, name: "Admin", email: "admin@example.com", role: "admin" };
+
+let nextEventId = 1;
+
+/** Builds an event the way the API returns it; override any field. */
+export function makeEvent(overrides = {}) {
+  const id = nextEventId++;
+  return {
+    id,
+    event_code: `EVT-${id}`,
+    name: `Event ${id}`,
+    venue: "Main Hall",
+    category: "concert",
+    starts_at: "2031-06-01T19:00:00Z",
+    ticket_price: 100,
+    seats_available: 50,
+    ...overrides,
+  };
+}

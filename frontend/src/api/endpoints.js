@@ -16,3 +16,8 @@ export function searchEvents(filters = {}) {
 
 export const bookEvent = (eventId, tickets) =>
   request(`/api/events/${eventId}/book`, { method: "POST", body: { tickets } });
+
+export const getMyBookings = () => request("/api/bookings/me");
+
+export const cancelBooking = (bookingId) =>
+  request(`/api/bookings/${bookingId}/cancel`, { method: "POST" });

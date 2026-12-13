@@ -43,3 +43,22 @@ def db_session(engine):
 
     with Session(engine) as session:
         yield session
+
+
+@pytest.fixture
+def client(engine):
+    """A test client whose get_db dependency points at this test's own database."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy.orm import Session
+
+    from app.db.session import get_db
+    from app.main import create_app
+
+    app = create_app()
+
+    def override_get_db():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    return TestClient(app)

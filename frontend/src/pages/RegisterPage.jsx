@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { AuthCard, Field, SubmitButton } from "./AuthForm.jsx";
 
 export default function RegisterPage() {
-  const { register } = useAuth();
+  const { register, user } = useAuth();
   const navigate = useNavigate();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -29,6 +29,8 @@ export default function RegisterPage() {
       setBusy(false);
     }
   }
+
+  if (user) return <Navigate to="/" replace />;
 
   return (
     <AuthCard title="Create your account" error={error}>

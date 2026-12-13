@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext.jsx";
 import { AuthCard, Field, SubmitButton } from "./AuthForm.jsx";
 
 export default function LoginPage() {
-  const { login } = useAuth();
+  const { login, user } = useAuth();
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -24,6 +24,8 @@ export default function LoginPage() {
       setBusy(false);
     }
   }
+
+  if (user) return <Navigate to="/" replace />;
 
   return (
     <AuthCard title="Log in" error={error}>

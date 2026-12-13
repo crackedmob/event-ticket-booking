@@ -15,6 +15,7 @@ def fast_password_hashing(monkeypatch):
 def engine(tmp_path):
     # Imports live inside the fixture so tests that do not need the database
     # (like the health check) never depend on it.
+    import app.models  # noqa: F401  (registers every table on Base)
     from app.db.base import Base
     from app.db.session import create_db_engine
 

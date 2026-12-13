@@ -51,3 +51,23 @@ export function makeEvent(overrides = {}) {
     ...overrides,
   };
 }
+
+let nextBookingId = 1;
+
+/** Builds a booking the way the API returns it (with its event); override any field. */
+export function makeBooking(overrides = {}) {
+  const { event: eventOverrides, ...rest } = overrides;
+  const event = makeEvent(eventOverrides);
+  const tickets = rest.tickets ?? 2;
+  return {
+    id: nextBookingId++,
+    event_id: event.id,
+    tickets,
+    total_price: event.ticket_price * tickets,
+    status: "confirmed",
+    booked_at: "2030-01-01T10:00:00Z",
+    cancelled_at: null,
+    event,
+    ...rest,
+  };
+}

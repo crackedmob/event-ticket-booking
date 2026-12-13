@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import auth, health
 from app.db.init_db import init_db
 from app.db.session import get_engine
 
@@ -21,6 +21,7 @@ def create_app() -> FastAPI:
     """Build the FastAPI app; a factory keeps tests independent of each other."""
     app = FastAPI(title="Event Ticket Booking API", lifespan=lifespan)
     app.include_router(health.router)
+    app.include_router(auth.router)
     return app
 
 

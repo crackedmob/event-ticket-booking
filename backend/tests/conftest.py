@@ -1,5 +1,6 @@
 """Shared fixtures. Each test gets its own file-based SQLite database."""
 
+import itertools
 from datetime import timedelta
 
 import pytest
@@ -97,3 +98,33 @@ def user_headers(db_session, jwt_secret) -> dict:
     from app.models.user import UserRole
 
     return _headers_for(db_session, jwt_secret, "user@example.com", UserRole.USER)
+
+
+@pytest.fixture
+def make_event(db_session):
+    """Factory that saves an event straight to the database; override any field you need."""
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from app.models.event import Event, EventCategory
+
+    numbers = itertools.count(1)
+
+    def _make_event(**overrides):
+        number = next(numbers)
+        values = {
+            "event_code": f"EVT-{number}",
+            "name": f"Event {number}",
+            "venue": "Main Hall",
+            "category": EventCategory.CONCERT,
+            "starts_at": datetime.now(UTC) + timedelta(days=7),
+            "ticket_price": Decimal("100.00"),
+            "seats_available": 50,
+        }
+        event = Event(**{**values, **overrides})
+        db_session.add(event)
+        db_session.commit()
+        db_session.refresh(event)
+        return event
+
+    return _make_event

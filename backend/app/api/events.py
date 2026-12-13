@@ -58,6 +58,11 @@ def delete_event(event_id: int, db: DbSession) -> None:
         event_service.delete_event(db, event_id)
     except event_service.EventNotFoundError:
         raise NOT_FOUND from None
+    except event_service.EventHasBookingsError:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Event has bookings and cannot be deleted",
+        ) from None
 
 
 @router.post(

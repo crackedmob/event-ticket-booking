@@ -39,3 +39,8 @@ def mark_cancelled(db: Session, booking_id: int, cancelled_at: datetime) -> bool
         .values(status=BookingStatus.CANCELLED, cancelled_at=cancelled_at)
     )
     return result.rowcount == 1
+
+
+def exists_for_event(db: Session, event_id: int) -> bool:
+    """True if anyone ever booked this event, cancelled bookings included."""
+    return db.scalar(select(Booking.id).where(Booking.event_id == event_id).limit(1)) is not None

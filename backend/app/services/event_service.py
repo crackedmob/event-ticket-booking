@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.event import Event
-from app.repositories import event_repository
+from app.repositories import booking_repository, event_repository
 from app.schemas.event import EventCreate, EventSearchParams
 
 
@@ -16,6 +16,10 @@ class EventCodeAlreadyExistsError(Exception):
 
 class EventNotFoundError(Exception):
     """There is no event with this id."""
+
+
+class EventHasBookingsError(Exception):
+    """Events that have bookings are kept so booking history stays intact."""
 
 
 def _get_event(db: Session, event_id: int) -> Event:
@@ -55,7 +59,10 @@ def update_event(db: Session, event_id: int, data: EventCreate) -> Event:
 
 
 def delete_event(db: Session, event_id: int) -> None:
-    event_repository.delete(db, _get_event(db, event_id))
+    event = _get_event(db, event_id)
+    if booking_repository.exists_for_event(db, event_id):
+        raise EventHasBookingsError(event_id)
+    event_repository.delete(db, event)
 
 
 def add_seats(db: Session, event_id: int, seats: int) -> Event:

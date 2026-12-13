@@ -25,6 +25,11 @@ def clean_caches():
 
 
 @pytest.fixture
+def jwt_secret():
+    return "test-secret-that-is-at-least-32-bytes"
+
+
+@pytest.fixture
 def engine(tmp_path):
     # Imports live inside the fixture so tests that do not need the database
     # (like the health check) never depend on it.
@@ -46,7 +51,7 @@ def db_session(engine):
 
 
 @pytest.fixture
-def client(engine):
+def client(engine, monkeypatch, clean_caches, jwt_secret):
     """A test client whose get_db dependency points at this test's own database."""
     from fastapi.testclient import TestClient
     from sqlalchemy.orm import Session
@@ -54,6 +59,8 @@ def client(engine):
     from app.db.session import get_db
     from app.main import create_app
 
+    monkeypatch.setenv("JWT_SECRET", jwt_secret)
+    monkeypatch.delenv("ACCESS_TOKEN_EXPIRE_MINUTES", raising=False)
     app = create_app()
 
     def override_get_db():

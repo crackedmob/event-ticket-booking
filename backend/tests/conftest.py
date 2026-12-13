@@ -1,5 +1,7 @@
 """Shared fixtures. Each test gets its own file-based SQLite database."""
 
+from datetime import timedelta
+
 import pytest
 
 
@@ -69,3 +71,29 @@ def client(engine, monkeypatch, clean_caches, jwt_secret):
 
     app.dependency_overrides[get_db] = override_get_db
     return TestClient(app)
+
+
+def _headers_for(db_session, jwt_secret, email, role) -> dict:
+    """Create a user with the given role and return an Authorization header for them."""
+    from app.core.security import create_access_token
+    from app.schemas.user import UserCreate
+    from app.services.auth_service import register_user
+
+    data = UserCreate(name="Test User", email=email, password="password123")
+    user = register_user(db_session, data, role=role)
+    token = create_access_token(str(user.id), jwt_secret, timedelta(minutes=30))
+    return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def admin_headers(db_session, jwt_secret) -> dict:
+    from app.models.user import UserRole
+
+    return _headers_for(db_session, jwt_secret, "admin@example.com", UserRole.ADMIN)
+
+
+@pytest.fixture
+def user_headers(db_session, jwt_secret) -> dict:
+    from app.models.user import UserRole
+
+    return _headers_for(db_session, jwt_secret, "user@example.com", UserRole.USER)

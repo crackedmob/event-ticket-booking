@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import AppSettings, DbSession
+from app.api.deps import AppSettings, CurrentUser, DbSession
 from app.core.security import create_access_token
 from app.models.user import User
 from app.schemas.auth import LoginRequest, TokenResponse
@@ -40,3 +40,9 @@ def login(data: LoginRequest, db: DbSession, settings: AppSettings) -> TokenResp
         expires_in=timedelta(minutes=settings.access_token_expire_minutes),
     )
     return TokenResponse(access_token=token)
+
+
+@router.get("/me", response_model=UserRead)
+def me(user: CurrentUser) -> User:
+    """The logged-in user; the frontend uses it to restore a session after a reload."""
+    return user

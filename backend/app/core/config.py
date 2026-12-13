@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./ticket_booking.db"
     # Required on purpose: the app refuses to start without a signing secret.
     jwt_secret: str
+    access_token_expire_minutes: int = 60
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

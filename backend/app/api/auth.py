@@ -1,9 +1,13 @@
 """Authentication endpoints."""
 
+from datetime import timedelta
+
 from fastapi import APIRouter, HTTPException, status
 
-from app.api.deps import DbSession
+from app.api.deps import AppSettings, DbSession
+from app.core.security import create_access_token
 from app.models.user import User
+from app.schemas.auth import LoginRequest, TokenResponse
 from app.schemas.user import UserCreate, UserRead
 from app.services import auth_service
 
@@ -18,3 +22,21 @@ def register(data: UserCreate, db: DbSession) -> User:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Email already registered"
         ) from None
+
+
+@router.post("/login", response_model=TokenResponse)
+def login(data: LoginRequest, db: DbSession, settings: AppSettings) -> TokenResponse:
+    try:
+        user = auth_service.authenticate(db, data.email, data.password)
+    except auth_service.InvalidCredentialsError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid email or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
+    token = create_access_token(
+        str(user.id),
+        settings.jwt_secret,
+        expires_in=timedelta(minutes=settings.access_token_expire_minutes),
+    )
+    return TokenResponse(access_token=token)

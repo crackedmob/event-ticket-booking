@@ -22,3 +22,9 @@ def book_event(event_id: int, data: BookRequest, user: CurrentUser, db: DbSessio
         raise HTTPException(status.HTTP_409_CONFLICT, "Event has already started") from None
     except booking_service.NotEnoughSeatsError:
         raise HTTPException(status.HTTP_409_CONFLICT, "Not enough seats available") from None
+
+
+@router.get("/api/bookings/me", response_model=list[BookingRead])
+def my_bookings(user: CurrentUser, db: DbSession) -> list[Booking]:
+    """The logged-in user's bookings, newest first."""
+    return booking_service.list_my_bookings(db, user)

@@ -43,3 +43,7 @@ def book_tickets(db: Session, user: User, event_id: int, tickets: int) -> Bookin
     db.refresh(event)
     db.refresh(booking)
     return booking
+
+
+def list_my_bookings(db: Session, user: User) -> list[Booking]:
+    return booking_repository.list_for_user(db, user.id)

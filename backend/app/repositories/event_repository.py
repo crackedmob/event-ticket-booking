@@ -44,6 +44,20 @@ def add_seats(db: Session, event_id: int, seats: int) -> Event | None:
     return db.get(Event, event_id, populate_existing=True)
 
 
+def reserve_seats(db: Session, event_id: int, seats: int) -> bool:
+    """Take seats off an event only if enough are left; the check and the change are one
+    database statement, so two buyers can never both get the last seat.
+
+    Does not commit. Returns False (and changes nothing) when there are too few seats.
+    """
+    result = db.execute(
+        update(Event)
+        .where(Event.id == event_id, Event.seats_available >= seats)
+        .values(seats_available=Event.seats_available - seats)
+    )
+    return result.rowcount == 1
+
+
 def _contains(column, text: str):
     """Case-insensitive 'contains' that treats % and _ in the text as ordinary characters."""
     escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
